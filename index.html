@@ -192,6 +192,9 @@ h2{color:var(--blue);font-size:clamp(1.65rem,4vw,3.55rem);line-height:.98;letter
 #box-copies{margin-inline-start:.4rem;padding:.4rem .65rem;border:1px solid #a9bed7;border-radius:.7rem;background:white;color:inherit;font:inherit}
 #box-order-count{font-weight:800}
 #box-order-count:empty{display:none}
+.order-summary .box-secondary{padding:.65rem .9rem;border:2px solid var(--blue);border-radius:.8rem;background:white;color:var(--blue)}
+.review-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}
+#review-pay{background:var(--blue);color:white}
 </style>
 </head>
 <body>
@@ -219,7 +222,7 @@ h2{color:var(--blue);font-size:clamp(1.65rem,4vw,3.55rem);line-height:.98;letter
 <p><strong>Preorders are open.</strong> First pickup is Friday, January 8, 2027.</p>
 <p class="pickup-intro">Build your box for Friday pickup.</p>
 <p class="drop-intro">Mix your favorites at $3.50 each. Every cookie is individually wrapped.</p>
-<p class="drop-intro" id="multiple-box-help" hidden>Build your first box, then choose how many of that box you’d like. For a different assortment, choose <strong>Build a different box</strong>. Gift packaging is $5 per box.</p>
+<p class="drop-intro" id="multiple-box-help" hidden>Build your first box, then choose how many of that box you’d like. For a different assortment, choose <strong>Add this box and build another</strong>. Gift packaging is $5 per box.</p>
 <p class="drop-intro"><a href="#catering-request">Custom catering requests for 50 or more cookies</a></p>
 <form id="box">
 <div class="order-prefs">
@@ -230,7 +233,7 @@ h2{color:var(--blue);font-size:clamp(1.65rem,4vw,3.55rem);line-height:.98;letter
 <p id="counts" role="status"></p>
 <label class="gift-option"><span class="gift-preview" aria-hidden="true"><img src="assets/gift-box.webp" alt="" width="488" height="650" loading="lazy"></span><span><input type="checkbox" id="gift"> Make this a gift box (+$5 per box)</span></label>
 <label id="box-copies-label" for="box-copies" hidden>How many of this box? <select id="box-copies"></select></label>
-<button type="button" class="motion-toggle" id="add-box" hidden>Build a different box</button>
+<button type="button" class="box-secondary" id="add-box" hidden>Add this box and build another</button>
 <ul id="saved-boxes" aria-label="Boxes in your order" hidden></ul>
 <div class="order-prefs order-pickup"><div><label for="pickup-date">Pickup Friday</label>
 <select id="pickup-date" name="pickupDate" required aria-describedby="pickup-note"><option value="">Choose a date</option></select>
@@ -287,6 +290,16 @@ h2{color:var(--blue);font-size:clamp(1.65rem,4vw,3.55rem);line-height:.98;letter
 </div>
 </section>
 </main>
+<dialog class="cookie-dialog" id="order-review" aria-labelledby="order-review-title">
+<h2 id="order-review-title">Review your order</h2>
+<p id="order-review-count"></p>
+<p id="order-review-date"></p>
+<div class="review-actions">
+<button type="button" id="review-edit" autofocus>Back to boxes</button>
+<button type="button" id="review-add">Add this box and build another</button>
+<button type="submit" form="box" id="review-pay">Continue to Square</button>
+</div>
+</dialog>
 <dialog class="cookie-dialog" id="cookie-details" aria-labelledby="cookie-details-title">
 <form method="dialog"><button autofocus>Close</button></form>
 <h2 id="cookie-details-title"></h2>
@@ -438,7 +451,7 @@ document.querySelector("#email-preorder-copy").addEventListener("click", async (
 });
 form.addEventListener("input", () => { emailPreorder.hidden = true; });
 if (squareCheckout) {
-  save.textContent = "Continue to payment";
+  save.textContent = "Review order";
   document.querySelector("#pickup-deadline").textContent =
     "Order by 9:30 a.m. Eastern the Friday before pickup. Pick up on your selected Friday from 9:30 a.m. to 3 p.m. Eastern.";
 }
@@ -664,6 +677,14 @@ form.addEventListener("input", render);
 window.addEventListener("focus", render);
 setInterval(render, 30_000);
 if (trackStock) pickupDate.addEventListener("change", loadStock);
+const orderReview = document.querySelector("#order-review");
+const reviewAdd = document.querySelector("#review-add");
+const reviewPay = document.querySelector("#review-pay");
+document.querySelector("#review-edit").addEventListener("click", () => orderReview.close());
+reviewAdd.addEventListener("click", () => {
+  orderReview.close();
+  addBox.click();
+});
 form.addEventListener("submit", async event => {
   event.preventDefault();
   refreshPickupDates();
@@ -675,6 +696,15 @@ form.addEventListener("submit", async event => {
     form.reportValidity();
     return;
   }
+  if (squareCheckout && (event.submitter !== reviewPay || !orderReview.open)) {
+    document.querySelector("#order-review-count").textContent =
+      document.querySelector("#box-order-count").textContent + " · " + document.querySelector("#total").textContent;
+    document.querySelector("#order-review-date").textContent = document.querySelector("#pickup-confirmation").textContent;
+    reviewAdd.hidden = addBox.disabled;
+    if (!orderReview.open) orderReview.showModal();
+    return;
+  }
+  if (orderReview.open) orderReview.close();
   if (serverOrdering) {
     if (pending || save.disabled) return;
     const boxPayload = box => ({
