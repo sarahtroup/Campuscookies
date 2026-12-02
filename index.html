@@ -188,6 +188,10 @@ h2{color:var(--blue);font-size:clamp(1.65rem,4vw,3.55rem);line-height:.98;letter
 }
 #pickup-confirmation{flex-basis:100%;color:var(--blue);font-weight:800;line-height:1.45}
 #pickup-confirmation:empty{display:none}
+#box-copies-label{font-weight:800}
+#box-copies{margin-inline-start:.4rem;padding:.4rem .65rem;border:1px solid #a9bed7;border-radius:.7rem;background:white;color:inherit;font:inherit}
+#box-order-count{font-weight:800}
+#box-order-count:empty{display:none}
 </style>
 </head>
 <body>
@@ -215,6 +219,8 @@ h2{color:var(--blue);font-size:clamp(1.65rem,4vw,3.55rem);line-height:.98;letter
 <p><strong>Preorders are open.</strong> First pickup is Friday, January 8, 2027.</p>
 <p class="pickup-intro">Build your box for Friday pickup.</p>
 <p class="drop-intro">Mix your favorites at $3.50 each. Every cookie is individually wrapped.</p>
+<p class="drop-intro" id="multiple-box-help" hidden>Build your first box, then choose how many of that box you’d like. For a different assortment, choose <strong>Build a different box</strong>. Gift packaging is $5 per box.</p>
+<p class="drop-intro"><a href="#catering-request">Custom catering requests for 50 or more cookies</a></p>
 <form id="box">
 <div class="order-prefs">
 <fieldset><legend>Cookies per box</legend><div class="order-sizes" id="sizes"></div></fieldset>
@@ -222,8 +228,9 @@ h2{color:var(--blue);font-size:clamp(1.65rem,4vw,3.55rem);line-height:.98;letter
 <fieldset class="cookie-choices" id="lineup"><legend>Pick your flavors</legend><div class="order-grid" id="flavors"></div></fieldset>
 <div class="order-summary">
 <p id="counts" role="status"></p>
-<label class="gift-option"><span class="gift-preview" aria-hidden="true"><img src="assets/gift-box.webp" alt="" width="488" height="650" loading="lazy"></span><span><input type="checkbox" id="gift"> Add a gift box (+$5)</span></label>
-<button type="button" class="motion-toggle" id="add-box" hidden>Add another box</button>
+<label class="gift-option"><span class="gift-preview" aria-hidden="true"><img src="assets/gift-box.webp" alt="" width="488" height="650" loading="lazy"></span><span><input type="checkbox" id="gift"> Make this a gift box (+$5 per box)</span></label>
+<label id="box-copies-label" for="box-copies" hidden>How many of this box? <select id="box-copies"></select></label>
+<button type="button" class="motion-toggle" id="add-box" hidden>Build a different box</button>
 <ul id="saved-boxes" aria-label="Boxes in your order" hidden></ul>
 <div class="order-prefs order-pickup"><div><label for="pickup-date">Pickup Friday</label>
 <select id="pickup-date" name="pickupDate" required aria-describedby="pickup-note"><option value="">Choose a date</option></select>
@@ -234,6 +241,7 @@ h2{color:var(--blue);font-size:clamp(1.65rem,4vw,3.55rem);line-height:.98;letter
 <label for="order-email">Email</label>
 <input id="order-email" type="email" autocomplete="email" maxlength="254" disabled>
 </div>
+<p id="box-order-count"></p>
 <p><strong id="total"></strong> total</p>
 <p id="pickup-confirmation" role="status"></p>
 <button class="cta" id="save" type="submit" disabled>Review email preorder</button>
@@ -274,7 +282,7 @@ h2{color:var(--blue);font-size:clamp(1.65rem,4vw,3.55rem);line-height:.98;letter
 <div>
 <p id="pickup-deadline">Preorder by Monday at 2 p.m. and pick up on your selected Friday from 9:30 a.m. to 3 p.m. Eastern.</p>
 <p><strong>Stay tuned!</strong> Starting in January 2027, we’re expanding pickup and delivery to Tuesdays through Fridays.</p>
-<p>Have a special request or need a larger order? <a href="mailto:campuscookiesjax@arcjacksonville.org?subject=Campus%20Cookies%20catering%20inquiry">Tell us what you’re looking for.</a> We’ll let you know what we can accommodate.</p>
+<p id="catering-request">Have a special request or need a custom catering order of 50 or more cookies? <a href="mailto:campuscookiesjax@arcjacksonville.org?subject=Campus%20Cookies%20catering%20inquiry">Tell us what you’re looking for.</a> We’ll let you know what we can accommodate.</p>
 </div>
 </div>
 </section>
@@ -363,7 +371,7 @@ motionButton.addEventListener("click", () => {
 reducedMotion.addEventListener("change", syncCookieMotion);
 syncCookieMotion();
 
-const sizes = [6, 12, 24, 36, 48];
+const sizes = [6, 12, 24, 36];
 const pricePerCookie = 350;
 const giftPrice = 500;
 const flavors = [
@@ -439,7 +447,11 @@ const addBox = document.querySelector("#add-box");
 const savedBoxList = document.querySelector("#saved-boxes");
 const savedBoxes = [];
 const maxBoxes = 10;
+const boxCopies = document.querySelector("#box-copies");
 addBox.hidden = trackStock;
+document.querySelector("#box-copies-label").hidden = trackStock;
+document.querySelector("#multiple-box-help").hidden = trackStock;
+boxCopies.replaceChildren(...Array.from({length: maxBoxes}, (_, index) => new Option(index + 1, index + 1)));
 let availabilityDate = "";
 let remaining = null;
 let pending = false;
@@ -504,7 +516,7 @@ document.querySelector("#flavors").innerHTML = flavors.map(([name, description, 
     <p>${description}</p><small class="flavor-stock" hidden></small>
     <div class="stepper">
       <button type="button" data-change="-1" aria-label="Remove one ${name}" disabled>−</button>
-      <input class="quantity" name="flavor-${index}" type="number" min="0" max="48" step="1" value="0" inputmode="numeric" aria-label="${name} quantity">
+      <input class="quantity" name="flavor-${index}" type="number" min="0" max="36" step="1" value="0" inputmode="numeric" aria-label="${name} quantity">
       <button type="button" data-change="1" aria-label="Add one ${name}">+</button>
     </div>
   </article>`
@@ -597,7 +609,8 @@ function renderSavedBoxes() {
 addBox.addEventListener("click", () => {
   const box = boxState();
   if (addBox.disabled) return;
-  savedBoxes.push(box);
+  savedBoxes.push(...Array.from({length: Number(boxCopies.value)}, () => box));
+  boxCopies.value = "1";
   quantities.forEach(input => { input.value = "0"; });
   gift.checked = false;
   renderSavedBoxes();
@@ -616,10 +629,20 @@ function render() {
   document.querySelector("#counts").textContent = extra > 0
     ? `Remove ${extra} to fit this box.`
     : count === size ? "Your box is full!" : `${size - count} more to fill your box.`;
+  const availableSlots = maxBoxes - savedBoxes.length;
+  for (const option of boxCopies.options) option.disabled = Number(option.value) > availableSlots;
+  if (Number(boxCopies.value) > availableSlots) boxCopies.value = String(availableSlots);
+  const copies = Number(boxCopies.value);
+  const currentCopies = savedBoxes.length && count === 0 ? 0 : copies;
   const savedTotal = savedBoxes.reduce((sum, box) => sum + box.total, 0);
-  document.querySelector("#total").textContent = money(savedTotal + (savedBoxes.length && count === 0 ? 0 : total));
+  document.querySelector("#total").textContent = money(savedTotal + currentCopies * total);
+  const boxCount = savedBoxes.length + currentCopies;
+  const cookieCount = savedBoxes.reduce((sum, box) => sum + box.size, 0) + currentCopies * size;
+  const giftCount = savedBoxes.filter(box => box.gift).length + (gift.checked ? currentCopies : 0);
+  document.querySelector("#box-order-count").textContent = trackStock ? "" :
+    `${boxCount} ${boxCount === 1 ? "box" : "boxes"} · ${cookieCount} cookies${giftCount ? ` · ${giftCount} ${giftCount === 1 ? "gift box" : "gift boxes"}` : ""}`;
   const validBox = count === size && quantities.every(input => input.validity.valid);
-  addBox.disabled = pending || !validBox || savedBoxes.length >= maxBoxes - 1;
+  addBox.disabled = pending || !validBox || copies >= availableSlots;
   const stockReady = availabilityDate === pickupDate.value && remaining !== null;
   const exceedsStock = stockReady && flavors.some(([, , key], index) => selected[index] > remaining[key]);
   stockLabels.forEach((label, index) => {
@@ -645,7 +668,8 @@ form.addEventListener("submit", async event => {
   event.preventDefault();
   refreshPickupDates();
   const current = boxState();
-  const boxes = [...savedBoxes, ...(current.count === 0 ? [] : [current])];
+  const copies = current.count === 0 ? 0 : Number(boxCopies.value);
+  const boxes = [...savedBoxes, ...Array.from({length: copies}, () => current)];
   if (!pickupDate.value || save.disabled || !form.checkValidity()) {
     render();
     form.reportValidity();
