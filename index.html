@@ -186,6 +186,8 @@ h2{color:var(--blue);font-size:clamp(1.65rem,4vw,3.55rem);line-height:.98;letter
 @keyframes announcement-scroll{
  to{transform:translateX(var(--announcement-offset))}
 }
+#pickup-confirmation{flex-basis:100%;color:var(--blue);font-weight:800;line-height:1.45}
+#pickup-confirmation:empty{display:none}
 </style>
 </head>
 <body>
@@ -232,6 +234,7 @@ h2{color:var(--blue);font-size:clamp(1.65rem,4vw,3.55rem);line-height:.98;letter
 <input id="order-email" type="email" autocomplete="email" maxlength="254" disabled>
 </div>
 <p><strong id="total"></strong> total</p>
+<p id="pickup-confirmation" role="status"></p>
 <button class="cta" id="save" type="submit" disabled>Review email preorder</button>
 </div>
 <section id="email-preorder" aria-labelledby="email-preorder-title" hidden>
@@ -601,6 +604,11 @@ addBox.addEventListener("click", () => {
 });
 function render() {
   refreshPickupDates();
+  const pickupConfirmation = document.querySelector("#pickup-confirmation");
+  const pickupMessage = pickupDate.value
+    ? `Your order will be prepared for pickup on ${pickupDate.selectedOptions[0].text}.`
+    : "";
+  if (pickupConfirmation.textContent !== pickupMessage) pickupConfirmation.textContent = pickupMessage;
   const {size, selected, count, total} = boxState();
   const extra = count - size;
   document.querySelector("#counts").textContent = extra > 0
