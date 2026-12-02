@@ -195,6 +195,12 @@ h2{color:var(--blue);font-size:clamp(1.65rem,4vw,3.55rem);line-height:.98;letter
 .order-summary .box-secondary{padding:.65rem .9rem;border:2px solid var(--blue);border-radius:.8rem;background:white;color:var(--blue)}
 .review-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin-top:1rem}
 #review-pay{background:var(--blue);color:white}
+@media(max-width:42rem){
+  .drop-body > .preorder-intro{margin-bottom:.9rem;line-height:1.45}
+  .drop-body > .drop-intro{margin-bottom:.85rem}
+  .drop-body > .drop-intro:last-of-type{margin-bottom:1.2rem}
+  .drop-body > #box > .order-prefs:first-child{margin-bottom:1.25rem}
+}
 </style>
 </head>
 <body>
@@ -219,7 +225,7 @@ h2{color:var(--blue);font-size:clamp(1.65rem,4vw,3.55rem);line-height:.98;letter
 <section class="order" id="order" aria-labelledby="order-title">
 <div class="drop-banner"><div class="wrap"><h2 id="order-title">Taste What’s Possible</h2></div></div>
 <div class="wrap drop-body">
-<p><strong>Preorders are open.</strong> First pickup is Friday, January 8, 2027.</p>
+<p class="preorder-intro"><strong>Preorders are open.</strong> First pickup is Friday, January 8, 2027.</p>
 <p class="pickup-intro">Build your box for Friday pickup.</p>
 <p class="drop-intro">Mix your favorites at $3.50 each. Every cookie is individually wrapped.</p>
 <p class="drop-intro" id="multiple-box-help" hidden>Build your first box, then choose how many of that box you’d like. For a different assortment, choose <strong>Add this box and build another</strong>. Gift packaging is $5 per box.</p>
