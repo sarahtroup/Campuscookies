@@ -12,6 +12,10 @@ const eastern = new Intl.DateTimeFormat("en-CA", {
   hour: "2-digit", minute: "2-digit", hourCycle: "h23",
 });
 
+const checkoutDate = new Intl.DateTimeFormat("en-US", {
+  timeZone: "America/New_York", weekday: "long", month: "long", day: "numeric", year: "numeric",
+});
+
 function pickupTime(pickup, now = new Date()) {
   if (typeof pickup !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(pickup) || pickup < "2027-01-08") return null;
   const day = new Date(pickup + "T00:00:00Z");
@@ -77,6 +81,7 @@ export default {
       return respond(503, {error: "Online payment is temporarily unavailable."});
     }
     const base = env.SQUARE_ENV === "production" ? "https://connect.squareup.com" : "https://connect.squareupsandbox.com";
+    const pickupMessage = `Prepared for pickup on ${checkoutDate.format(new Date(pickupAt))}`;
     const items = boxes.flatMap(({quantities, gift}, index) => {
       const size = Object.values(quantities).reduce((total, qty) => total + qty, 0);
       const modifiers = Object.entries(prices).filter(([key]) => quantities[key] > 0).map(([key, label]) => ({
@@ -85,7 +90,8 @@ export default {
       }));
       const boxLabel = boxes.length > 1 ? `Box ${index + 1}` : "Box";
       const boxItem = {
-        name: `${boxLabel} – ${size} cookies`, quantity: "1", modifiers,
+        name: `${boxLabel} – ${size} cookies${index === 0 ? ` · ${pickupMessage}` : ""}`,
+        quantity: "1", modifiers,
         base_price_money: {amount: size * 350, currency: "USD"},
       };
       if (!gift) return [boxItem];
@@ -94,7 +100,7 @@ export default {
         quantity: "1", base_price_money: {amount: 500, currency: "USD"},
       }];
     });
-    const note = `Friday ${pickup}, 9:30 a.m.–3 p.m. ET, 1050 N. Davis Street, Jacksonville`;
+    const note = `${pickupMessage}, 9:30 a.m.–3 p.m. ET, 1050 N. Davis Street, Jacksonville`;
     try {
       const response = await fetch(base + "/v2/online-checkout/payment-links", {
         method: "POST",
