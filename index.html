@@ -206,7 +206,10 @@ h2{color:var(--blue);font-size:clamp(1.65rem,4vw,3.55rem);line-height:.98;letter
 .order-types{display:flex;flex-wrap:wrap;gap:.9rem;margin:.6rem 0}
 .order-types label{display:grid;gap:.25rem;flex:1 1 10rem;padding:.75rem;border:1px solid var(--blue);border-radius:1rem}
 .order-types label:has(input:checked){background:#e6f2ff;outline:2px solid var(--blue)}
-.order-types img{width:100%;height:8rem;object-fit:contain}
+.order-photo{position:relative;display:grid;place-items:center;width:min(100%,13rem);aspect-ratio:8/5;justify-self:center;filter:drop-shadow(1px 0 var(--blue)) drop-shadow(-1px 0 var(--blue)) drop-shadow(0 1px var(--blue)) drop-shadow(0 -1px var(--blue))}
+.order-photo img{position:absolute;display:block}
+.order-photo--gift img{width:60%;clip-path:polygon(11.5% 14.7%,74.8% 13.9%,76% 46%,85% 42%,83% 46%,76.5% 50%,77% 54%,81% 54%,80.5% 56%,77.2% 56%,78.5% 84%,15.2% 86.5%,13% 59%,11% 60%,10% 58%,13% 56%);transform:rotate(-90deg) scale(1.55)}
+.order-photo--wrapped img{width:100%;height:auto;object-fit:cover;object-position:center top;clip-path:polygon(4% 4%,22% 4%,25% 8%,45% 5%,47% 3%,67% 2%,73% 4%,93% 3%,93% 20%,96% 40%,96% 72%,99% 98%,75% 96%,67% 99%,47% 95%,23% 98%,3% 95%,2% 77%,3% 44%);aspect-ratio:713/190}
 #order-types{border:0;padding:0;margin:0 0 1rem;min-width:0}
 #order-types legend{font-weight:850}
 #box-size-picker[hidden],.gift-option[hidden],#box-copies-label[hidden]{display:none}
@@ -241,8 +244,8 @@ h2{color:var(--blue);font-size:clamp(1.65rem,4vw,3.55rem);line-height:.98;letter
 <p class="drop-intro"><a href="#catering-request">Custom catering requests for 50 or more cookies</a></p>
 <form id="box">
 <fieldset id="order-types" hidden><legend>How would you like your cookies?</legend><div class="order-types">
-<label><input type="radio" name="orderType" value="gift" checked><img src="assets/gift-box.webp" alt="" loading="lazy"><strong>Gift boxes</strong><span>6 for $26 or 12 for $47</span></label>
-<label><input type="radio" name="orderType" value="individual"><img src="assets/wrapped.webp" alt="" loading="lazy"><strong>Individually wrapped cookies</strong><span>$3.50 each</span></label>
+<label><input type="radio" name="orderType" value="gift" checked><span class="order-photo order-photo--gift"><img src="assets/gift-box.webp" alt="" loading="lazy"></span><strong>Gift boxes</strong><span>6 for $26 or 12 for $47</span></label>
+<label><input type="radio" name="orderType" value="individual"><span class="order-photo order-photo--wrapped"><img src="assets/wrapped.webp" alt="" loading="lazy"></span><strong>Individually wrapped cookies</strong><span>$3.50 each</span></label>
 </div><p>Every cookie is individually wrapped, including the cookies in our gift boxes.</p></fieldset>
 <div class="order-prefs" id="box-size-picker">
 <fieldset><legend>Cookies per box</legend><div class="order-sizes" id="sizes"></div></fieldset>
