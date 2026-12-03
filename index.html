@@ -260,6 +260,7 @@ h2{color:var(--blue);font-size:clamp(1.65rem,4vw,3.55rem);line-height:.98;letter
 <button type="button" class="box-secondary" id="add-box" hidden>Add to order and keep shopping</button>
 <p class="box-help" id="add-box-help" hidden>Save your selection, then add a different gift box or individual cookies.</p>
 <ul id="saved-boxes" aria-label="Boxes in your order" hidden></ul>
+<button type="button" class="box-secondary" id="review-saved" hidden>Continue with saved items</button>
 <div class="order-prefs order-pickup"><div><label for="pickup-date">Pickup Friday</label>
 <select id="pickup-date" name="pickupDate" required aria-describedby="pickup-note"><option value="">Choose a date</option></select>
 <small id="pickup-note">Friday pickup, 9:30 a.m. to 3 p.m. Eastern.</small></div></div>
@@ -486,6 +487,7 @@ const individualMode = () => squareCheckout && form.elements.orderType.value ===
 orderTypes.hidden = !squareCheckout;
 const addBox = document.querySelector("#add-box");
 const savedBoxList = document.querySelector("#saved-boxes");
+const reviewSaved = document.querySelector("#review-saved");
 const savedBoxes = [];
 const maxBoxes = 10;
 const boxCopies = document.querySelector("#box-copies");
@@ -661,6 +663,12 @@ addBox.addEventListener("click", () => {
   render();
   (squareCheckout ? form.querySelector('input[name="orderType"]:checked') : form.querySelector('input[name="size"]:checked')).focus();
 });
+reviewSaved.addEventListener("click", () => {
+  quantities.forEach(input => { input.value = "0"; });
+  boxCopies.value = "1";
+  render();
+  if (form.reportValidity()) form.requestSubmit(save);
+});
 function render() {
   refreshPickupDates();
   const individual = individualMode();
@@ -679,6 +687,9 @@ function render() {
     : "";
   if (pickupConfirmation.textContent !== pickupMessage) pickupConfirmation.textContent = pickupMessage;
   const {size, selected, count, total, gift: giftBox} = boxState();
+  reviewSaved.hidden = !squareCheckout || savedBoxes.length === 0;
+  reviewSaved.disabled = pending;
+  reviewSaved.textContent = count > 0 ? "Discard this selection and continue" : "Continue with saved items";
   const extra = count - size;
   document.querySelector("#counts").textContent = individual ? `${count} individually wrapped cookies selected.` : extra > 0
     ? `Remove ${extra} to fit this box.`
@@ -711,7 +722,8 @@ function render() {
     stepper.querySelector('[data-change="1"]').disabled = !Number.isInteger(selected[index]) || (individual ? selected[index] >= 125 : count >= size || selected[index] >= size)
       || (stockReady && selected[index] >= remaining[flavors[index][2]]);
   });
-  save.disabled = pending || !(validBox || (savedBoxes.length && count === 0 && !gift.checked)) || !form.checkValidity()
+  save.disabled = pending || !(validBox || (savedBoxes.length && count === 0 && !gift.checked))
+    || (!squareCheckout && !form.checkValidity())
     || (trackStock && (!stockReady || exceedsStock));
 }
 form.addEventListener("input", render);
