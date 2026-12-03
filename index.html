@@ -698,15 +698,25 @@ function render() {
   for (const option of boxCopies.options) option.disabled = Number(option.value) > availableSlots;
   if (Number(boxCopies.value) > availableSlots) boxCopies.value = String(availableSlots);
   const copies = Number(boxCopies.value);
-  const currentCopies = savedBoxes.length && count === 0 ? 0 : copies;
+  const validBox = count > 0 && count === size && quantities.every(input => input.validity.valid);
+  const currentCopies = savedBoxes.length && (count === 0 || (squareCheckout && !validBox)) ? 0 : copies;
   const savedTotal = savedBoxes.reduce((sum, box) => sum + box.total, 0);
   document.querySelector("#total").textContent = money(savedTotal + currentCopies * total);
   const boxCount = savedBoxes.length + currentCopies;
   const cookieCount = savedBoxes.reduce((sum, box) => sum + box.size, 0) + currentCopies * size;
-  const giftCount = savedBoxes.filter(box => box.gift).length + (giftBox ? currentCopies : 0);
-  document.querySelector("#box-order-count").textContent = trackStock ? "" :
-    squareCheckout ? `${cookieCount} cookies · ${giftCount} ${giftCount === 1 ? "gift box" : "gift boxes"}` : `${boxCount} ${boxCount === 1 ? "box" : "boxes"} · ${cookieCount} cookies`;
-  const validBox = count > 0 && count === size && quantities.every(input => input.validity.valid);
+  const orderCount = document.querySelector("#box-order-count");
+  if (squareCheckout) {
+    const orderBoxes = [...savedBoxes, ...Array.from({length: currentCopies}, () => ({size, gift: giftBox}))];
+    const giftLabels = [[6, "Half-dozen gift box"], [12, "Dozen gift box"]].flatMap(([boxSize, label]) => {
+      const quantity = orderBoxes.filter(box => box.gift && box.size === boxSize).length;
+      return quantity ? [quantity === 1 ? label : `${quantity} × ${label.toLowerCase()}`] : [];
+    });
+    const singles = orderBoxes.filter(box => !box.gift).reduce((sum, box) => sum + box.size, 0);
+    if (singles) giftLabels.push(`${singles} individually wrapped ${singles === 1 ? "cookie" : "cookies"}`);
+    orderCount.textContent = giftLabels.join(" + ");
+  } else {
+    orderCount.textContent = trackStock ? "" : `${boxCount} ${boxCount === 1 ? "box" : "boxes"} · ${cookieCount} cookies`;
+  }
   addBox.disabled = pending || !validBox || copies >= availableSlots;
   const stockReady = availabilityDate === pickupDate.value && remaining !== null;
   const exceedsStock = stockReady && flavors.some(([, , key], index) => selected[index] > remaining[key]);
