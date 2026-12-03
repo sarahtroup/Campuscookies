@@ -206,10 +206,10 @@ h2{color:var(--blue);font-size:clamp(1.65rem,4vw,3.55rem);line-height:.98;letter
 .order-types{display:flex;flex-wrap:wrap;gap:.9rem;margin:.6rem 0}
 .order-types label{display:grid;gap:.25rem;flex:1 1 10rem;padding:.75rem;border:1px solid var(--blue);border-radius:1rem}
 .order-types label:has(input:checked){background:#e6f2ff;outline:2px solid var(--blue)}
-.order-photo{position:relative;display:grid;place-items:center;width:min(100%,13rem);aspect-ratio:8/5;justify-self:center;filter:drop-shadow(1px 0 var(--blue)) drop-shadow(-1px 0 var(--blue)) drop-shadow(0 1px var(--blue)) drop-shadow(0 -1px var(--blue))}
-.order-photo img{position:absolute;display:block}
-.order-photo--gift img{width:60%;clip-path:polygon(11.5% 14.7%,74.8% 13.9%,76% 46%,85% 42%,83% 46%,76.5% 50%,77% 54%,81% 54%,80.5% 56%,77.2% 56%,78.5% 84%,15.2% 86.5%,13% 59%,11% 60%,10% 58%,13% 56%);transform:rotate(-90deg) scale(1.55)}
-.order-photo--wrapped img{width:100%;height:auto;object-fit:cover;object-position:center top;clip-path:polygon(4% 4%,22% 4%,25% 8%,45% 5%,47% 3%,67% 2%,73% 4%,93% 3%,93% 20%,96% 40%,96% 72%,99% 98%,75% 96%,67% 99%,47% 95%,23% 98%,3% 95%,2% 77%,3% 44%);aspect-ratio:713/190}
+.order-photo{position:relative;display:grid;place-items:center;width:min(100%,13rem);aspect-ratio:8/5;justify-self:center;filter:drop-shadow(1px 0 #fff4cc) drop-shadow(-1px 0 #fff4cc) drop-shadow(0 1px #fff4cc) drop-shadow(0 -1px #fff4cc) drop-shadow(0 0 1px var(--blue)) drop-shadow(0 2px 2px #16356e32)}
+.order-photo img{position:absolute;display:block;filter:brightness(1.12) saturate(1.18)}
+.order-photo--gift img{width:60%;clip-path:polygon(11.5% 14.7%,74.8% 13.9%,75.8% 46%,84.5% 42.5%,82% 46%,76.5% 50%,77% 54%,81% 54%,80.5% 56%,77.2% 56%,78.5% 84%,15.2% 86.5%,13% 59%,11% 60%,10% 58%,13% 56%);transform:rotate(-90deg) scale(1.55)}
+.order-photo--wrapped img{width:100%;height:auto;object-fit:cover;object-position:center top;aspect-ratio:713/378;clip-path:polygon(4% 3%,22% 3%,24% 5%,44% 3%,47% 1.7%,66% 1.7%,73% 3%,92% 2.8%,92.2% 44%,92% 54%,92.2% 94%,71% 95%,68% 96%,44% 96.5%,22% 95%,21% 92%,3.5% 94%,3.6% 52%,3.9% 45%);transform:scale(1.05)}
 #order-types{border:0;padding:0;margin:0 0 1rem;min-width:0}
 #order-types legend{font-weight:850}
 #box-size-picker[hidden],.gift-option[hidden],#box-copies-label[hidden]{display:none}
