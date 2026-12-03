@@ -204,7 +204,8 @@ h2{color:var(--blue);font-size:clamp(1.65rem,4vw,3.55rem);line-height:.98;letter
 .gift-option small{display:block;margin-top:.25rem}
 .order-summary .box-help{flex-basis:100%;font-size:.875rem;line-height:1.4}
 .order-types{display:flex;flex-wrap:wrap;gap:.9rem;margin:.6rem 0}
-.order-types label{display:grid;gap:.25rem;flex:1 1 10rem;padding:.75rem;border:1px solid var(--blue);border-radius:1rem}
+.order-types label{display:grid;align-content:start;gap:.25rem;flex:1 1 10rem;padding:.75rem;border:1px solid var(--blue);border-radius:1rem}
+.gift-box-prices{display:grid;gap:.15rem;margin-top:.25rem;font-weight:700}
 .order-types label:has(input:checked){background:#e6f2ff;outline:2px solid var(--blue)}
 .order-photo{position:relative;display:grid;place-items:center;width:min(100%,13rem);aspect-ratio:8/5;justify-self:center;filter:drop-shadow(1px 0 #fff4cc) drop-shadow(-1px 0 #fff4cc) drop-shadow(0 1px #fff4cc) drop-shadow(0 -1px #fff4cc) drop-shadow(0 0 1px var(--blue)) drop-shadow(0 2px 2px #16356e32)}
 .order-photo img{position:absolute;display:block;filter:brightness(1.12) saturate(1.18)}
@@ -244,7 +245,7 @@ h2{color:var(--blue);font-size:clamp(1.65rem,4vw,3.55rem);line-height:.98;letter
 <p class="drop-intro"><a href="#catering-request">Custom catering requests for 50 or more cookies</a></p>
 <form id="box">
 <fieldset id="order-types" hidden><legend>How would you like your cookies?</legend><div class="order-types">
-<label><input type="radio" name="orderType" value="gift" checked><span class="order-photo order-photo--gift"><img src="assets/gift-box.webp" alt="" loading="lazy"></span><strong>Gift boxes</strong><span>6 for $26 or 12 for $47</span></label>
+<label><input type="radio" name="orderType" value="gift" checked><span class="order-photo order-photo--gift"><img src="assets/gift-box.webp" alt="" loading="lazy"></span><strong>Cookie Gift Boxes</strong><span>Pick their favorite flavors. We’ll wrap each cookie and tie the box with a bow. A sweet way to say thank you, celebrate a birthday, or treat the team.</span><span class="gift-box-prices"><span>Half-Dozen Gift Box · $26</span><span>Dozen Gift Box · $47</span></span></label>
 <label><input type="radio" name="orderType" value="individual"><span class="order-photo order-photo--wrapped"><img src="assets/wrapped.webp" alt="" loading="lazy"></span><strong>Individually wrapped cookies</strong><span>$3.50 each</span></label>
 </div><p>Every cookie is individually wrapped, including the cookies in our gift boxes.</p></fieldset>
 <div class="order-prefs" id="box-size-picker">
