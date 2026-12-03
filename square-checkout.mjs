@@ -70,10 +70,13 @@ export default {
         typeof name !== "string" || !name.trim() || name.length > 100 ||
         typeof email !== "string" || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
         !Array.isArray(boxes) || boxes.length < 1 || boxes.length > 10 ||
-        !boxes.every(box => box && typeof box.gift === "boolean" && box.quantities &&
+        !boxes.every(box => box && typeof box.gift === "boolean" &&
+          (box.individual === undefined || typeof box.individual === "boolean") && box.quantities &&
           Object.keys(box.quantities).length === 5 &&
-          Object.keys(prices).every(key => Number.isInteger(box.quantities[key]) && box.quantities[key] >= 0 && box.quantities[key] <= 48) &&
-          [6, 12, 24, 36, 48].includes(Object.values(box.quantities).reduce((total, qty) => total + qty, 0)))) {
+          Object.keys(prices).every(key => Number.isInteger(box.quantities[key]) && box.quantities[key] >= 0 && box.quantities[key] <= (box.individual ? 125 : 48)) &&
+          (box.individual
+            ? !box.gift && Object.values(box.quantities).some(qty => qty > 0)
+            : [6, 12, 24, 36, 48].includes(Object.values(box.quantities).reduce((total, qty) => total + qty, 0))))) {
       return respond(400, {error: "Review your contact information and fill the selected box size."});
     }
 
@@ -82,7 +85,11 @@ export default {
     }
     const base = env.SQUARE_ENV === "production" ? "https://connect.squareup.com" : "https://connect.squareupsandbox.com";
     const pickupMessage = `Prepared for pickup on ${checkoutDate.format(new Date(pickupAt))}`;
-    const items = boxes.flatMap(({quantities, gift}, index) => {
+    const items = boxes.flatMap(({quantities, gift, individual}, index) => {
+      if (individual) return Object.entries(prices).flatMap(([key, label]) => quantities[key] ? [{
+        name: `${label} – individually wrapped`, quantity: String(quantities[key]),
+        base_price_money: {amount: 350, currency: "USD"},
+      }] : []);
       const size = Object.values(quantities).reduce((total, qty) => total + qty, 0);
       const modifiers = Object.entries(prices).filter(([key]) => quantities[key] > 0).map(([key, label]) => ({
         name: `${quantities[key]} × ${label}`,
@@ -90,7 +97,7 @@ export default {
       }));
       const boxLabel = boxes.length > 1 ? `Box ${index + 1}` : "Box";
       const boxItem = {
-        name: `${boxLabel} – ${size} cookies${index === 0 ? ` · ${pickupMessage}` : ""}`,
+        name: `${boxLabel} – ${size} cookies`,
         quantity: "1", modifiers,
         base_price_money: {amount: size * 350, currency: "USD"},
       };
@@ -100,6 +107,7 @@ export default {
         quantity: "1", base_price_money: {amount: 500, currency: "USD"},
       }];
     });
+    items[0].name += ` · ${pickupMessage}`;
     const note = `${pickupMessage}, 9:30 a.m.–3 p.m. ET, 1050 N. Davis Street, Jacksonville`;
     try {
       const response = await fetch(base + "/v2/online-checkout/payment-links", {
