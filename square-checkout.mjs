@@ -5,7 +5,11 @@ const prices = {
   overachiever: "Overachiever",
   "nutty-professor": "Nutty Professor",
 };
-const storefrontOrigin = "https://sarahtroup.github.io";
+const storefrontOrigins = new Set([
+  "https://sarahtroup.github.io",
+  "https://campuscookiesjax.com",
+  "https://www.campuscookiesjax.com",
+]);
 const checkoutHosts = new Set(["square.link", "sandbox.square.link", "checkout.square.site"]);
 const eastern = new Intl.DateTimeFormat("en-CA", {
   timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit",
@@ -31,13 +35,14 @@ function pickupTime(pickup, now = new Date()) {
   return localHour === "09" ? daylightCandidate.toISOString() : pickup + "T14:30:00Z";
 }
 
-function respond(status, data) {
+function checkoutResponse(origin, status, data) {
   return new Response(data === null ? null : JSON.stringify(data), {
     status,
     headers: {
       "Content-Type": "application/json",
       "Cache-Control": "no-store",
-      "Access-Control-Allow-Origin": storefrontOrigin,
+      ...(origin ? {"Access-Control-Allow-Origin": origin} : {}),
+      "Vary": "Origin",
       "Access-Control-Allow-Methods": "POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type",
     },
@@ -46,8 +51,11 @@ function respond(status, data) {
 
 export default {
   async fetch(request, env) {
+    const origin = request.headers.get("Origin");
+    const allowed = storefrontOrigins.has(origin);
+    const respond = (status, data) => checkoutResponse(allowed ? origin : null, status, data);
     if (new URL(request.url).pathname !== "/checkout") return respond(404, {error: "Not found."});
-    if (request.headers.get("Origin") !== storefrontOrigin) return respond(403, {error: "Open checkout from Campus Cookies."});
+    if (!allowed) return respond(403, {error: "Open checkout from Campus Cookies."});
     if (request.method === "OPTIONS") return respond(204, null);
     if (request.method !== "POST") return respond(405, {error: "Use POST."});
     if (!request.headers.get("Content-Type")?.toLowerCase().startsWith("application/json")) {
