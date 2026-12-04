@@ -483,6 +483,7 @@ if (squareCheckout) {
 const trackStock = serverOrdering && !squareCheckout;
 const orderTypes = document.querySelector("#order-types");
 const individualMode = () => squareCheckout && form.elements.orderType.value === "individual";
+const roommateOnSale = false;
 orderTypes.hidden = !squareCheckout;
 const addBox = document.querySelector("#add-box");
 const savedBoxList = document.querySelector("#saved-boxes");
@@ -567,7 +568,7 @@ document.querySelector("#flavors").innerHTML = flavors.map(([name, description, 
     </div>
   </article>`
 ).join("") + `
-  <article class="order-cookie">
+  <article class="order-cookie" id="roommate-card" hidden>
     <h3><button type="button" class="cookie-details-trigger" data-cookie-details="roommate" aria-haspopup="dialog">
       <span class="cookie-photo roommate-photo" aria-hidden="true"><span class="roommate-tin">
         <img src="assets/valedictorian.webp" width="660" height="660" alt="" loading="lazy">
@@ -576,9 +577,12 @@ document.querySelector("#flavors").innerHTML = flavors.map(([name, description, 
       <span class="cookie-name">The Roommate</span><span class="cookie-details-label">View details</span>
     </button></h3>
     <p>Valedictorian and All-Nighter in one 3×3″ tin.</p>
-    <small class="roommate-status">$6 · Sold out</small>
+    <small class="roommate-status">${roommateOnSale ? "$6 · Individual tin" : "$6 · Sold out"}</small>
+    <label ${roommateOnSale ? "" : "hidden"}>Tins <input id="roommate-quantity" type="number" min="0" max="100" step="1" value="0" inputmode="numeric" aria-label="The Roommate tins"></label>
   </article>
 `;
+const roommateCard = document.querySelector("#roommate-card");
+const roommateQuantity = document.querySelector("#roommate-quantity");
 const detailsDialog = document.querySelector("#cookie-details");
 document.querySelector("#flavors").addEventListener("click", event => {
   const trigger = event.target.closest("[data-cookie-details]");
@@ -590,7 +594,7 @@ document.querySelector("#flavors").addEventListener("click", event => {
   detailsDialog.querySelector("#cookie-details-ingredients").textContent = ingredients;
   detailsDialog.querySelector("#cookie-details-allergens").textContent = key === "nutty-professor" ? "Contains eggs and peanuts." : "Contains eggs.";
   detailsDialog.querySelector("#cookie-details-kitchen").hidden = !showAllergens;
-  detailsDialog.querySelector("#cookie-details-status").hidden = key !== "roommate";
+  detailsDialog.querySelector("#cookie-details-status").hidden = key !== "roommate" || roommateOnSale;
   detailsDialog.showModal();
 });
 const quantities = [...form.querySelectorAll(".quantity")];
@@ -625,11 +629,13 @@ async function loadStock() {
 function boxState() {
   const individual = individualMode();
   const selected = quantities.map(field => Number(field.value));
-  const count = selected.reduce((sum, quantity) => sum + quantity, 0);
+  const roommate = individual && roommateOnSale ? Number(roommateQuantity.value) : 0;
+  const cookies = selected.reduce((sum, quantity) => sum + quantity, 0);
+  const count = cookies + roommate;
   const size = individual ? count : Number(form.elements.size.value);
   const giftBox = squareCheckout ? !individual : gift.checked;
-  const total = size * pricePerCookie + (giftBox ? giftPrice : 0);
-  return {size, selected, count, total, gift: giftBox, individual};
+  const total = (size - roommate) * pricePerCookie + roommate * 600 + (giftBox ? giftPrice : 0);
+  return {size, selected, count, total, gift: giftBox, individual, roommate};
 }
 function renderSavedBoxes() {
   emailPreorder.hidden = true;
@@ -643,8 +649,9 @@ function renderSavedBoxes() {
     remove.setAttribute("aria-label", `Remove box ${index + 1}`);
     const flavorsInBox = flavors.flatMap(([name], flavorIndex) =>
       box.selected[flavorIndex] ? [`${box.selected[flavorIndex]} × ${name}`] : []
-    ).join(", ");
-    item.append(`${box.individual ? "Individually wrapped" : squareCheckout ? giftBoxLabel(box.size) : `Box ${index + 1}`}: ${flavorsInBox}${box.gift && !squareCheckout ? " + gift box" : ""} · ${money(box.total)} `, remove);
+    );
+    if (box.roommate) flavorsInBox.push(`${box.roommate} × The Roommate`);
+    item.append(`${box.individual ? "Individually wrapped" : squareCheckout ? giftBoxLabel(box.size) : `Box ${index + 1}`}: ${flavorsInBox.join(", ")}${box.gift && !squareCheckout ? " + gift box" : ""} · ${money(box.total)} `, remove);
     remove.addEventListener("click", () => {
       savedBoxes.splice(index, 1);
       renderSavedBoxes();
@@ -660,6 +667,7 @@ addBox.addEventListener("click", () => {
   savedBoxes.push(...Array.from({length: Number(boxCopies.value)}, () => box));
   boxCopies.value = "1";
   quantities.forEach(input => { input.value = "0"; });
+  roommateQuantity.value = "0";
   gift.checked = false;
   renderSavedBoxes();
   render();
@@ -667,6 +675,7 @@ addBox.addEventListener("click", () => {
 });
 reviewSaved.addEventListener("click", () => {
   quantities.forEach(input => { input.value = "0"; });
+  roommateQuantity.value = "0";
   boxCopies.value = "1";
   render();
   if (form.reportValidity()) form.requestSubmit(save);
@@ -674,6 +683,9 @@ reviewSaved.addEventListener("click", () => {
 function render() {
   refreshPickupDates();
   const individual = individualMode();
+  roommateCard.hidden = !individual;
+  roommateQuantity.disabled = !individual || !roommateOnSale;
+  if (!individual) roommateQuantity.value = "0";
   gift.closest(".gift-option").hidden = squareCheckout;
   document.querySelector("#box-size-picker").hidden = individual;
   document.querySelector("#box-copies-label").hidden = trackStock || individual;
@@ -688,19 +700,19 @@ function render() {
     ? `Your order will be prepared for pickup on ${pickupDate.selectedOptions[0].text}.`
     : "";
   if (pickupConfirmation.textContent !== pickupMessage) pickupConfirmation.textContent = pickupMessage;
-  const {size, selected, count, total, gift: giftBox} = boxState();
+  const {size, selected, count, total, gift: giftBox, roommate} = boxState();
   reviewSaved.hidden = !squareCheckout || savedBoxes.length === 0;
   reviewSaved.disabled = pending;
   reviewSaved.textContent = count > 0 ? "Discard this selection and continue" : "Continue with saved items";
   const extra = count - size;
-  document.querySelector("#counts").textContent = individual ? `${count} individually wrapped cookies selected.` : extra > 0
+  document.querySelector("#counts").textContent = individual ? `${count - roommate} individually wrapped cookies${roommate ? ` and ${roommate} Roommate ${roommate === 1 ? "tin" : "tins"}` : ""} selected.` : extra > 0
     ? `Remove ${extra} to fit this box.`
     : count === size ? "Your box is full!" : `${size - count} more to fill your box.`;
   const availableSlots = maxBoxes - savedBoxes.length;
   for (const option of boxCopies.options) option.disabled = Number(option.value) > availableSlots;
   if (Number(boxCopies.value) > availableSlots) boxCopies.value = String(availableSlots);
   const copies = Number(boxCopies.value);
-  const validBox = count > 0 && count === size && quantities.every(input => input.validity.valid);
+  const validBox = count > 0 && count === size && quantities.every(input => input.validity.valid) && roommateQuantity.validity.valid;
   const currentCopies = savedBoxes.length && (count === 0 || (squareCheckout && !validBox)) ? 0 : copies;
   const savedTotal = savedBoxes.reduce((sum, box) => sum + box.total, 0);
   document.querySelector("#total").textContent = money(savedTotal + currentCopies * total);
@@ -708,13 +720,15 @@ function render() {
   const cookieCount = savedBoxes.reduce((sum, box) => sum + box.size, 0) + currentCopies * size;
   const orderCount = document.querySelector("#box-order-count");
   if (squareCheckout) {
-    const orderBoxes = [...savedBoxes, ...Array.from({length: currentCopies}, () => ({size, gift: giftBox}))];
+    const orderBoxes = [...savedBoxes, ...Array.from({length: currentCopies}, () => ({size, gift: giftBox, roommate}))];
     const giftLabels = [...giftBoxNames.keys()].flatMap(boxSize => {
       const label = giftBoxLabel(boxSize);
       const quantity = orderBoxes.filter(box => box.gift && box.size === boxSize).length;
       return quantity ? [quantity === 1 ? label : `${quantity} × ${label}`] : [];
     });
-    const singles = orderBoxes.filter(box => !box.gift).reduce((sum, box) => sum + box.size, 0);
+    const singles = orderBoxes.filter(box => !box.gift).reduce((sum, box) => sum + box.size - (box.roommate ?? 0), 0);
+    const tins = orderBoxes.reduce((sum, box) => sum + (box.roommate ?? 0), 0);
+    if (tins) giftLabels.push(`${tins} × The Roommate`);
     if (singles) giftLabels.push(`${singles} individually wrapped ${singles === 1 ? "cookie" : "cookies"}`);
     orderCount.textContent = giftLabels.join(" + ");
   } else {
@@ -774,7 +788,8 @@ form.addEventListener("submit", async event => {
   if (serverOrdering) {
     if (pending || save.disabled) return;
     const boxPayload = box => ({
-      gift: box.gift, individual: box.individual, quantities: Object.fromEntries(flavors.map(([, , key], index) => [key, box.selected[index]]))
+      gift: box.gift, individual: box.individual,
+      ...(box.roommate ? {roommate: box.roommate} : {}), quantities: Object.fromEntries(flavors.map(([, , key], index) => [key, box.selected[index]]))
     });
     const payload = {
       pickup: pickupDate.value, name: orderName.value.trim(), email: orderEmail.value.trim(),
@@ -803,6 +818,7 @@ form.addEventListener("submit", async event => {
         return;
       }
       quantities.forEach(input => { input.value = "0"; });
+    roommateQuantity.value = "0";
       lastRequest = null;
       if (trackStock) await loadStock();
       orderStatus.textContent = `Preorder received. Reference: ${result.id}. Total: ${money(result.totalCents)}.`;
