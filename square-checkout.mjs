@@ -11,7 +11,7 @@ const cookieVariations = {
   "all-nighter": "KFTE55EVLLLJ7CCXQTDTHVFP",
   "party-animal": "ON7AMI4M3QOXJSXEF7FCNSBR",
   overachiever: "RPGAQ6CLUPNQL4IIEGCVTTXD",
-  "nutty-professor": "67NJNFKSJA7N7Y9ANIDXPCGB",
+  "nutty-professor": "67NJNFKSJA7N7Y7ANIDXPCGB",
 };
 const giftVariations = {
   6: "2X6XUU2HPOPUG4G5RU4DYQXO",
