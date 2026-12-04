@@ -261,7 +261,8 @@ h2{color:var(--blue);font-size:clamp(1.65rem,4vw,3.55rem);line-height:.98;letter
 <ul id="saved-boxes" aria-label="Boxes in your order" hidden></ul>
 <button type="button" class="box-secondary" id="review-saved" hidden>Continue with saved items</button>
 <div class="order-prefs order-pickup"><div><label for="pickup-date">Pickup Friday</label>
-<select id="pickup-date" name="pickupDate" required aria-describedby="pickup-note"><option value="">Choose a date</option></select>
+<small id="pickup-deadline">Order by Monday at 2 p.m. Eastern for Friday pickup.</small>
+<select id="pickup-date" name="pickupDate" required aria-describedby="pickup-deadline pickup-note"><option value="">Choose a date</option></select>
 <small id="pickup-note">Friday pickup, 9:30 a.m. to 3 p.m. Eastern.</small></div></div>
 <div id="contact" hidden>
 <label for="order-name">Pickup name</label>
@@ -308,7 +309,7 @@ h2{color:var(--blue);font-size:clamp(1.65rem,4vw,3.55rem);line-height:.98;letter
 <p><a href="https://www.google.com/maps/search/?api=1&amp;query=1050+N.+Davis+Street,+Jacksonville,+FL+32209">Get directions</a></p>
 </div>
 <div>
-<p id="pickup-deadline">Preorder by Monday at 2 p.m. and pick up on your selected Friday from 9:30 a.m. to 3 p.m. Eastern.</p>
+<p>Friday pickup is from 9:30 a.m. to 3 p.m. Eastern.</p>
 <p><strong>Stay tuned!</strong> Starting in January 2027, we’re expanding pickup and delivery to Tuesdays through Fridays.</p>
 <p id="catering-request">Need pickup on a different day or a custom catering order of 50 or more cookies? <a href="mailto:campuscookiesjax@arcjacksonville.org?subject=Campus%20Cookies%20special%20order%20inquiry">Tell us what you’re looking for.</a> We’ll let you know what we can accommodate.</p>
 </div>
@@ -478,7 +479,7 @@ form.addEventListener("input", () => { emailPreorder.hidden = true; });
 if (squareCheckout) {
   save.textContent = "Review order";
   document.querySelector("#pickup-deadline").textContent =
-    "Order by 9:30 a.m. Eastern the Friday before pickup. Pick up on your selected Friday from 9:30 a.m. to 3 p.m. Eastern.";
+    "Order by 9:30 a.m. Eastern the Friday before pickup.";
 }
 const trackStock = serverOrdering && !squareCheckout;
 const orderTypes = document.querySelector("#order-types");
