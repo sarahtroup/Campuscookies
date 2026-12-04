@@ -5,6 +5,7 @@ const prices = {
   overachiever: "Overachiever",
   "nutty-professor": "Nutty Professor",
 };
+const roommateVariationId = "IOFRLESPFKWIUB6KG6HBRXYT";
 const storefrontOrigin = "https://sarahtroup.github.io";
 const checkoutHosts = new Set(["square.link", "sandbox.square.link", "checkout.square.site"]);
 const eastern = new Intl.DateTimeFormat("en-CA", {
@@ -64,6 +65,7 @@ export default {
 
     const {id, pickup, quantities, gift, name, email} = order ?? {};
     const boxes = order?.boxes ?? [{quantities, gift}];
+    const roommateOnSale = env.ROOMMATE_ON_SALE === "true";
     const pickupAt = pickupTime(pickup);
     if (!pickupAt) return respond(400, {error: "Choose an available Friday. Orders close at 9:30 a.m. Eastern the Friday before pickup."});
     if (typeof id !== "string" || !/^[a-f0-9]{32}$/.test(id) ||
@@ -72,11 +74,14 @@ export default {
         !Array.isArray(boxes) || boxes.length < 1 || boxes.length > 10 ||
         !boxes.every(box => box && typeof box.gift === "boolean" &&
           (box.individual === undefined || typeof box.individual === "boolean") && box.quantities &&
+          (box.roommate === undefined || (roommateOnSale && box.individual === true && !box.gift &&
+            Number.isInteger(box.roommate) && box.roommate >= 1 && box.roommate <= 100)) &&
           Object.keys(box.quantities).length === 5 &&
           Object.keys(prices).every(key => Number.isInteger(box.quantities[key]) && box.quantities[key] >= 0 && box.quantities[key] <= (box.individual ? 125 : 48)) &&
           (box.individual
-            ? !box.gift && Object.values(box.quantities).some(qty => qty > 0)
-            : [6, 12, 24, 36, 48].includes(Object.values(box.quantities).reduce((total, qty) => total + qty, 0))))) {
+            ? !box.gift && (box.roommate > 0 || Object.values(box.quantities).some(qty => qty > 0))
+            : [6, 12, 24, 36, 48].includes(Object.values(box.quantities).reduce((total, qty) => total + qty, 0)))) ||
+        boxes.reduce((total, box) => total + (box.roommate ?? 0), 0) > 100) {
       return respond(400, {error: "Review your contact information and fill the selected box size."});
     }
 
@@ -85,11 +90,15 @@ export default {
     }
     const base = env.SQUARE_ENV === "production" ? "https://connect.squareup.com" : "https://connect.squareupsandbox.com";
     const pickupMessage = `Prepared for pickup on ${checkoutDate.format(new Date(pickupAt))}`;
-    const items = boxes.flatMap(({quantities, gift, individual}, index) => {
-      if (individual) return Object.entries(prices).flatMap(([key, label]) => quantities[key] ? [{
-        name: `${label} – individually wrapped`, quantity: String(quantities[key]),
-        base_price_money: {amount: 350, currency: "USD"},
-      }] : []);
+    const items = boxes.flatMap(({quantities, gift, individual, roommate}, index) => {
+      if (individual) {
+        const singles = Object.entries(prices).flatMap(([key, label]) => quantities[key] ? [{
+          name: `${label} – individually wrapped`, quantity: String(quantities[key]),
+          base_price_money: {amount: 350, currency: "USD"},
+        }] : []);
+        if (roommate) singles.push({catalog_object_id: roommateVariationId, quantity: String(roommate)});
+        return singles;
+      }
       const size = Object.values(quantities).reduce((total, qty) => total + qty, 0);
       const modifiers = Object.entries(prices).filter(([key]) => quantities[key] > 0).map(([key, label]) => ({
         name: `${quantities[key]} × ${label}`,
@@ -107,7 +116,8 @@ export default {
         quantity: "1", base_price_money: {amount: 500, currency: "USD"},
       }];
     });
-    items[0].name += ` · ${pickupMessage}`;
+    const namedItem = items.find(item => item.name);
+    if (namedItem) namedItem.name += ` · ${pickupMessage}`;
     const note = `${pickupMessage}, 9:30 a.m.–3 p.m. ET, 1050 N. Davis Street, Jacksonville`;
     try {
       const response = await fetch(base + "/v2/online-checkout/payment-links", {
