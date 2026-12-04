@@ -135,8 +135,13 @@ export default {
         quantity: "1", base_price_money: {amount: 500, currency: "USD"},
       }];
     });
-    if (items[0].catalog_object_id) items[0].note = pickupMessage;
-    else items[0].name += ` · ${pickupMessage}`;
+    const firstItem = items[0];
+    const lineItems = [
+      "catalog_object_id" in firstItem
+        ? {...firstItem, note: pickupMessage}
+        : {...firstItem, name: `${firstItem.name} · ${pickupMessage}`},
+      ...items.slice(1),
+    ];
     const note = `${pickupMessage}, 9:30 a.m.–3 p.m. ET, 1050 N. Davis Street, Jacksonville`;
     try {
       const response = await fetch(base + "/v2/online-checkout/payment-links", {
@@ -149,7 +154,7 @@ export default {
         body: JSON.stringify({
           idempotency_key: id,
           order: {
-            location_id: env.SQUARE_LOCATION_ID, reference_id: id, line_items: items,
+            location_id: env.SQUARE_LOCATION_ID, reference_id: id, line_items: lineItems,
             fulfillments: [{
               type: "PICKUP", state: "PROPOSED",
               pickup_details: {
