@@ -5,6 +5,18 @@ const prices = {
   overachiever: "Overachiever",
   "nutty-professor": "Nutty Professor",
 };
+const catalogLocation = "LHQMWSVB3PVF2";
+const cookieVariations = {
+  valedictorian: "SU7ZVZMPLIPNYC7WFYMBCVVF",
+  "all-nighter": "KFTE55EVLLLJ7CCXQTDTHVFP",
+  "party-animal": "ON7AMI4M3QOXJSXEF7FCNSBR",
+  overachiever: "RPGAQ6CLUPNQL4IIEGCVTTXD",
+  "nutty-professor": "67NJNFKSJA7N7Y9ANIDXPCGB",
+};
+const giftVariations = {
+  6: "2X6XUU2HPOPUG4G5RU4DYQXO",
+  12: "RPGGRDTWL45IZTC64BKO6NBT",
+};
 const storefrontOrigins = new Set([
   "https://sarahtroup.github.io",
   "https://campuscookiesjax.com",
@@ -88,21 +100,29 @@ export default {
       return respond(400, {error: "Review your contact information and fill the selected box size."});
     }
 
-    if (!env.SQUARE_ACCESS_TOKEN || !env.SQUARE_LOCATION_ID) {
+    const production = env.SQUARE_ENV === "production";
+    if (!env.SQUARE_ACCESS_TOKEN || !env.SQUARE_LOCATION_ID ||
+        (production && env.SQUARE_LOCATION_ID !== catalogLocation)) {
       return respond(503, {error: "Online payment is temporarily unavailable."});
     }
-    const base = env.SQUARE_ENV === "production" ? "https://connect.squareup.com" : "https://connect.squareupsandbox.com";
+    const base = production ? "https://connect.squareup.com" : "https://connect.squareupsandbox.com";
     const pickupMessage = `Prepared for pickup on ${checkoutDate.format(new Date(pickupAt))}`;
     const items = boxes.flatMap(({quantities, gift, individual}, index) => {
       if (individual) return Object.entries(prices).flatMap(([key, label]) => quantities[key] ? [{
-        name: `${label} – individually wrapped`, quantity: String(quantities[key]),
-        base_price_money: {amount: 350, currency: "USD"},
+        quantity: String(quantities[key]),
+        ...(production ? {catalog_object_id: cookieVariations[key]} : {
+          name: `${label} – individually wrapped`,
+          base_price_money: {amount: 350, currency: "USD"},
+        }),
       }] : []);
       const size = Object.values(quantities).reduce((total, qty) => total + qty, 0);
       const modifiers = Object.entries(prices).filter(([key]) => quantities[key] > 0).map(([key, label]) => ({
         name: `${quantities[key]} × ${label}`,
         base_price_money: {amount: 0, currency: "USD"},
       }));
+      if (production && gift && giftVariations[size]) {
+        return [{catalog_object_id: giftVariations[size], quantity: "1", modifiers}];
+      }
       const boxLabel = boxes.length > 1 ? `Box ${index + 1}` : "Box";
       const boxItem = {
         name: `${boxLabel} – ${size} cookies`,
@@ -115,7 +135,8 @@ export default {
         quantity: "1", base_price_money: {amount: 500, currency: "USD"},
       }];
     });
-    items[0].name += ` · ${pickupMessage}`;
+    if (items[0].catalog_object_id) items[0].note = pickupMessage;
+    else items[0].name += ` · ${pickupMessage}`;
     const note = `${pickupMessage}, 9:30 a.m.–3 p.m. ET, 1050 N. Davis Street, Jacksonville`;
     try {
       const response = await fetch(base + "/v2/online-checkout/payment-links", {
