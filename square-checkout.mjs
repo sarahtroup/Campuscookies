@@ -61,8 +61,113 @@ function checkoutResponse(origin, status, data) {
   });
 }
 
+const inventoryWebhookPath = "/square-inventory-webhook";
+const inventoryWebhookUrl = "https://campus-cookies-checkout.stroup-e78.workers.dev" + inventoryWebhookPath;
+const boxUidPrefix = "campus-mixed-box-";
+const squareVersion = "2026-11-18";
+
+async function verifySquareWebhook(signature, secret, raw) {
+  if (!signature || !/^[A-Za-z0-9+/]{43}=$/.test(signature)) return false;
+  const encoder = new TextEncoder();
+  const key = await crypto.subtle.importKey(
+    "raw", encoder.encode(secret), {name: "HMAC", hash: "SHA-256"}, false, ["verify"]
+  );
+  const bytes = Uint8Array.from(atob(signature), char => char.charCodeAt(0));
+  return crypto.subtle.verify("HMAC", key, bytes, encoder.encode(inventoryWebhookUrl + raw));
+}
+
+function boxFlavorCounts(order) {
+  const counts = new Map();
+  const flavors = Object.entries(prices);
+  for (const item of order.line_items ?? []) {
+    if (!item.uid?.startsWith(boxUidPrefix)) continue;
+    const size = Object.keys(giftVariations).find(key => giftVariations[key] === item.catalog_object_id);
+    if (!size || item.quantity !== "1") throw Error("Invalid Campus Cookies gift box");
+    const seen = new Set();
+    let total = 0;
+    for (const modifier of item.modifiers ?? []) {
+      const match = /^([0-9]{1,2}) × (.+)$/.exec(modifier.name ?? "");
+      const flavor = match && flavors.find(([, label]) => label === match[2]);
+      if (!flavor || seen.has(flavor[0])) throw Error("Invalid Campus Cookies box flavor");
+      const quantity = Number(match[1]);
+      if (quantity < 1) throw Error("Invalid Campus Cookies box quantity");
+      const variation = cookieVariations[flavor[0]];
+      seen.add(flavor[0]);
+      total += quantity;
+      counts.set(variation, (counts.get(variation) ?? 0) + quantity);
+    }
+    if (total !== Number(size)) throw Error("Campus Cookies box flavors did not match size");
+  }
+  return counts;
+}
+
+async function inventoryWebhook(request, env) {
+  if (request.method !== "POST") return new Response(null, {status: 405});
+  if (env.SQUARE_ENV !== "production" || env.SQUARE_LOCATION_ID !== catalogLocation ||
+      !env.SQUARE_ACCESS_TOKEN || !env.SQUARE_INVENTORY_WEBHOOK_SIGNATURE_KEY) {
+    return new Response(null, {status: 503});
+  }
+  const raw = await request.text();
+  if (raw.length > 100000) return new Response(null, {status: 413});
+  if (!await verifySquareWebhook(request.headers.get("x-square-hmacsha256-signature"),
+      env.SQUARE_INVENTORY_WEBHOOK_SIGNATURE_KEY, raw)) return new Response(null, {status: 401});
+  let event;
+  try {
+    event = JSON.parse(raw);
+  } catch {
+    return new Response(null, {status: 400});
+  }
+  if (!["payment.created", "payment.updated"].includes(event?.type)) return new Response(null, {status: 204});
+  const payment = event.data?.object?.payment;
+  if (payment?.status !== "COMPLETED" || payment.location_id !== catalogLocation ||
+      !/^[A-Za-z0-9_-]{1,100}$/.test(payment.order_id ?? "")) return new Response(null, {status: 204});
+
+  const headers = {
+    Authorization: `Bearer ${env.SQUARE_ACCESS_TOKEN}`,
+    "Square-Version": squareVersion,
+    "Content-Type": "application/json",
+  };
+  try {
+    const orderResponse = await fetch("https://connect.squareup.com/v2/orders/" + payment.order_id, {
+      headers, signal: AbortSignal.timeout(3500),
+    });
+    if (!orderResponse.ok) throw Error("Square order lookup failed");
+    const {order} = await orderResponse.json();
+    if (order?.id !== payment.order_id) throw Error("Square order missing");
+    if (order.location_id !== catalogLocation || order.state === "CANCELED" ||
+        !/^[a-f0-9]{32}$/.test(order.reference_id ?? "")) return new Response(null, {status: 204});
+    const counts = boxFlavorCounts(order);
+    if (!counts.size) return new Response(null, {status: 204});
+    if (order.total_money?.currency !== "USD" || payment.amount_money?.currency !== "USD" ||
+        order.total_money.amount !== payment.amount_money.amount) {
+      throw Error("Campus Cookies payment did not cover the full order");
+    }
+    const occurredAt = new Date(payment.created_at).toISOString();
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(order.id));
+    const key = Array.from(new Uint8Array(digest).slice(0, 20), byte => byte.toString(16).padStart(2, "0")).join("");
+    const changes = [...counts].sort(([a], [b]) => a.localeCompare(b)).map(([id, quantity]) => ({
+      type: "ADJUSTMENT",
+      adjustment: {
+        reference_id: order.id, catalog_object_id: id, catalog_object_type: "ITEM_VARIATION",
+        location_id: catalogLocation, from_state: "IN_STOCK", to_state: "SOLD",
+        quantity: String(quantity), occurred_at: occurredAt,
+      },
+    }));
+    const adjustment = await fetch("https://connect.squareup.com/v2/inventory/changes/batch-create", {
+      method: "POST", headers, signal: AbortSignal.timeout(3500),
+      body: JSON.stringify({idempotency_key: key, changes}),
+    });
+    if (!adjustment.ok) throw Error("Square inventory adjustment failed: " + adjustment.status);
+    return new Response(null, {status: 204});
+  } catch (error) {
+    console.error("Campus Cookies inventory webhook:", error.message);
+    return new Response(null, {status: 503});
+  }
+}
+
 export default {
   async fetch(request, env) {
+    if (new URL(request.url).pathname === inventoryWebhookPath) return inventoryWebhook(request, env);
     const origin = request.headers.get("Origin");
     const allowed = storefrontOrigins.has(origin);
     const respond = (status, data) => checkoutResponse(allowed ? origin : null, status, data);
@@ -121,7 +226,7 @@ export default {
         base_price_money: {amount: 0, currency: "USD"},
       }));
       if (production && gift && giftVariations[size]) {
-        return [{catalog_object_id: giftVariations[size], quantity: "1", modifiers}];
+        return [{uid: boxUidPrefix + index, catalog_object_id: giftVariations[size], quantity: "1", modifiers}];
       }
       const boxLabel = boxes.length > 1 ? `Box ${index + 1}` : "Box";
       const boxItem = {
@@ -148,7 +253,7 @@ export default {
         method: "POST",
         headers: {
           Authorization: `Bearer ${env.SQUARE_ACCESS_TOKEN}`,
-          "Square-Version": "2026-11-18",
+          "Square-Version": squareVersion,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
