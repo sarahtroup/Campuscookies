@@ -118,10 +118,11 @@ h2{color:var(--blue);font-size:clamp(1.65rem,4vw,3.55rem);line-height:.98;letter
 @media(max-width:34rem){.order-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.order-summary{align-items:flex-start;flex-direction:column}.order-prefs{align-items:start;flex-direction:column}}
 .drop-banner{background:linear-gradient(110deg,#0046ae,#0055c4);color:white;padding:clamp(1.3rem,3.6vw,3rem) 0}
 .drop-banner h2{color:white;margin:0;font-size:clamp(2.3rem,5.7vw,4.9rem)}
-.drop-body > :is(.preorder-intro,.pickup-intro,.drop-intro){margin:0 0 .65rem;line-height:1.4}
+.drop-body > :is(.preorder-intro,.order-request,.drop-intro){margin:0 0 .65rem;line-height:1.4}
 .order-intro-options{margin:0 0 .65rem;padding-inline-start:1.25em;line-height:1.4}
 .drop-body > .drop-intro:last-of-type{margin-bottom:1rem}
-.pickup-intro{margin:0 0 .55rem;font-size:clamp(1.15rem,2.5vw,1.65rem);font-weight:850;line-height:1.25}
+.pickup-intro{margin:0 0 .35rem;font-family:inherit;font-size:clamp(1.35rem,2.5vw,1.75rem);font-weight:800;line-height:1.2}
+.order-request{font-size:inherit}
 .drop-body{padding:clamp(1.7rem,4vw,3.1rem) 0 clamp(2rem,5vw,4.4rem)}
 .drop-intro{margin:0 0 1.6rem;line-height:1.55}
 .cookie-choices{border:0;padding:0;margin:0;min-width:0}
@@ -262,9 +263,9 @@ h2{color:var(--blue);font-size:clamp(1.65rem,4vw,3.55rem);line-height:.98;letter
 <section class="order" id="order" aria-labelledby="order-title">
 <div class="drop-banner"><div class="wrap"><h2 id="order-title">Taste What’s Possible</h2></div></div>
 <div class="wrap drop-body">
-<p class="preorder-intro"><strong>Preorders are open.</strong> First pickup is Friday, January 8, 2027.</p>
 <h3 class="pickup-intro">Order cookies for Friday pickup</h3>
-<p class="drop-intro"><small><a href="#catering-request">Request a different pickup day or catering for 50+ cookies</a></small></p>
+<p class="order-request"><a href="#catering-request">Request a different pickup day or catering for 50+ cookies</a></p>
+<p class="preorder-intro"><strong>Preorders are open.</strong> Next available pickup is <time id="next-pickup" datetime="2027-01-08">Friday, January 8, 2027</time>.</p>
 <p class="drop-intro">Every cookie is individually wrapped. Mix and match flavors with either option.</p>
 <ul class="order-intro-options">
 <li><strong>Individual cookies</strong> — $3.50 each. Choose your flavors and quantities.</li>
@@ -571,6 +572,9 @@ function availableFridays(now = new Date()) {
 function refreshPickupDates() {
   const selected = pickupDate.value;
   const dates = availableFridays();
+  const nextPickup = document.querySelector("#next-pickup");
+  nextPickup.dateTime = dates[0].value;
+  nextPickup.textContent = dates[0].label;
   const values = ["", ...dates.map(({value}) => value)];
   if (values.join() === [...pickupDate.options].map(({value}) => value).join()) return;
   pickupDate.replaceChildren(new Option("Select a Friday", ""), ...dates.map(({label, value}) => new Option(label, value)));
