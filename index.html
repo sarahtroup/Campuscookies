@@ -119,6 +119,7 @@ h2{color:var(--blue);font-size:clamp(1.65rem,4vw,3.55rem);line-height:.98;letter
 .drop-banner{background:linear-gradient(110deg,#0046ae,#0055c4);color:white;padding:clamp(1.3rem,3.6vw,3rem) 0}
 .drop-banner h2{color:white;margin:0;font-size:clamp(2.3rem,5.7vw,4.9rem)}
 .drop-body > :is(.preorder-intro,.pickup-intro,.drop-intro){margin:0 0 .65rem;line-height:1.4}
+.order-intro-options{margin:0 0 .65rem;padding-inline-start:1.25em;line-height:1.4}
 .drop-body > .drop-intro:last-of-type{margin-bottom:1rem}
 .pickup-intro{margin:0 0 .55rem;font-size:clamp(1.15rem,2.5vw,1.65rem);font-weight:850;line-height:1.25}
 .drop-body{padding:clamp(1.7rem,4vw,3.1rem) 0 clamp(2rem,5vw,4.4rem)}
@@ -262,10 +263,14 @@ h2{color:var(--blue);font-size:clamp(1.65rem,4vw,3.55rem);line-height:.98;letter
 <div class="drop-banner"><div class="wrap"><h2 id="order-title">Taste What’s Possible</h2></div></div>
 <div class="wrap drop-body">
 <p class="preorder-intro"><strong>Preorders are open.</strong> First pickup is Friday, January 8, 2027.</p>
-<p class="pickup-intro">Build your box for Friday pickup.</p>
-<p class="drop-intro">Mix your favorites at $3.50 each. Every cookie is individually wrapped.</p>
-<p class="drop-intro">Choose how many cookies go in each box, then pick your flavors.</p>
-<p class="drop-intro"><a href="#catering-request">Need a different pickup day or a catering order?</a></p>
+<h3 class="pickup-intro">Order cookies for Friday pickup</h3>
+<p class="drop-intro"><small><a href="#catering-request">Request a different pickup day or catering for 50+ cookies</a></small></p>
+<p class="drop-intro">Every cookie is individually wrapped. Mix and match flavors with either option.</p>
+<ul class="order-intro-options">
+<li><strong>Individual cookies</strong> — $3.50 each. Choose your flavors and quantities.</li>
+<li><strong>Gift boxes</strong> — Choose 6 or 12 cookies. Gift packaging adds $5 per box.</li>
+</ul>
+<p class="drop-intro">You can add both to the same order.</p>
 <form id="box">
 <fieldset id="order-types" hidden><legend>How would you like your cookies?</legend><div class="order-types">
 <label><input type="radio" name="orderType" value="gift" checked><span class="order-photo order-photo--gift"><img src="assets/gift-box.webp" alt="" loading="lazy"></span><strong>Cookie Gift Boxes</strong><span>Pick their favorite flavors. We’ll wrap each cookie and tie the box with a bow. A sweet way to say thank you, celebrate a birthday, or treat the team.</span><span class="gift-box-prices"><span>Half-Dozen Gift Box · $26</span><span>Dozen Gift Box · $47</span></span></label>
