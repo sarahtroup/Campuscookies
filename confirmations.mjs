@@ -14,11 +14,33 @@ async function valid(request, raw, env) {
     encoder.encode(env.NOTIFICATION_URL + raw));
 }
 
+function summary(items) {
+  let total = 0;
+  let known = true;
+  const rows = [];
+  for (const item of items) {
+    const name = (item.name || "Item").split(" · Prepared for pickup on ")[0];
+    const count = Number(item.quantity ?? 1);
+    const box = name.match(/^Box(?: \d+)? – (\d+) cookies?$/);
+    if (box) total += count * Number(box[1]);
+    else if (name.endsWith(" – individually wrapped")) total += count;
+    else if (!name.startsWith("Gift box")) known = false;
+    rows.push(box && count === 1 ? name : count + " × " + name);
+    // Square checkout stores flavor counts in each modifier's name.
+    for (const flavor of item.modifiers || []) rows.push("  • " + flavor.name);
+  }
+  if (known && total > 0) rows.push("Total cookies: " + total);
+  return rows.join("\n");
+}
+
 function confirmation(order, pickup) {
   const first = pickup.recipient.display_name?.trim().split(/\s+/)[0];
   return `${first ? "Hi " + first : "Hello"},
 
 Thank you for your order! We’re excited to bake something special for you.
+
+Your Order
+${summary(order.line_items)}
 
 Your Pickup Details
 Order number: ${order.ticket_name || order.id}
