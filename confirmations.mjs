@@ -33,7 +33,7 @@ function summary(items) {
   return rows.join("\n");
 }
 
-function confirmation(order, pickup) {
+function confirmation(order, pickup, cents) {
   const first = pickup.recipient.display_name?.trim().split(/\s+/)[0];
   return `${first ? "Hi " + first : "Hello"},
 
@@ -41,6 +41,7 @@ Thank you for your order! We’re excited to bake something special for you.
 
 Your Order
 ${summary(order.line_items)}
+Total paid: ${new Intl.NumberFormat("en-US", {style:"currency", currency:"USD"}).format(cents / 100)}
 
 Your Pickup Details
 Order number: ${order.ticket_name || order.id}
@@ -91,8 +92,11 @@ export default {
           !order.line_items?.some(i => i.name?.includes(" · Prepared for pickup on ")) ||
           !pickup?.note?.includes("1050 N. Davis Street") ||
           ["CANCELED","FAILED"].includes(fulfillment.state) ||
-          !(order.total_money?.amount > 0) || !(p.amount_money?.amount >= order.total_money.amount) ||
+          !(order.total_money?.amount > 0) || !(p.amount_money?.amount + (p.tip_money?.amount ?? 0) >= order.total_money.amount) ||
           p.amount_money?.currency !== "USD" || order.total_money.currency !== "USD") return reply(204);
+      const paid = p.total_money ?? p.amount_money;
+      if (paid.currency !== "USD" || !Number.isSafeInteger(paid.amount) ||
+          paid.amount < order.total_money.amount) return reply(204);
       const to = live ? pickup.recipient?.email_address : env.TEST_TO;
       if (!env.RESEND_API_KEY || !env.MAIL_FROM || !pickup.recipient ||
           !/^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(to || "") ||
@@ -102,7 +106,7 @@ export default {
         headers: {Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json",
           "Idempotency-Key": "campus-" + (live ? "live-" : "test-") + order.id},
         body: JSON.stringify({from: env.MAIL_FROM, to: [to],
-          subject: "Your Campus Cookies order is confirmed! 🍪", text: confirmation(order, pickup)}),
+          subject: "Your Campus Cookies order is confirmed! 🍪", text: confirmation(order, pickup, paid.amount)}),
         signal: AbortSignal.timeout(4000)
       });
       return reply(sent.ok ? 204 : 503);
