@@ -47,5 +47,8 @@ order.line_items.push({name:"Gift box",quantity:"1"},{name:"Box 2 – 12 cookies
   {name:"Overachiever – individually wrapped",quantity:"3"});
 assert.equal(await send(),204);
 assert.ok(calls.at(-1)[1].text.includes("3 × Overachiever – individually wrapped\nTotal cookies: 21"));
+assert.ok(calls[1][1].text.includes("Total cookies: 6\nTotal paid: $21.00"));
+assert.equal(await send({total_money:{amount:2355,currency:"USD"},tip_money:{amount:255,currency:"USD"}}),204);
+assert.ok(calls.at(-1)[1].text.includes("Total paid: $23.55"));
 failure = true;
 assert.equal(await send(),503);
