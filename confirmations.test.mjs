@@ -8,7 +8,7 @@ const env = {NOTIFICATION_URL:"https://example.org/square", SQUARE_SIGNATURE_KEY
 const payment = {status:"COMPLETED", location_id:"shop", order_id:"order1",
   created_at:new Date().toISOString(), amount_money:{currency:"USD",amount:2100}};
 const order = {id:"order1", reference_id:"box", location_id:"shop", total_money:payment.amount_money,
-  line_items:[{name:"Box – 6 cookies · Prepared for pickup on Friday, January 8, 2027"}],
+  line_items:[{quantity:"1", modifiers:[{name:"4 × Valedictorian"},{name:"2 × Party Animal"}], name:"Box – 6 cookies · Prepared for pickup on Friday, January 8, 2027"}],
   fulfillments:[{type:"PICKUP", pickup_details:{pickup_at:"2027-01-08T14:30:00Z",
     note:"1050 N. Davis Street", recipient:{display_name:"Jo Smith",email_address:"jo@example.org"}}}]};
 const calls = [];
@@ -42,5 +42,10 @@ assert.deepEqual(calls[1][1].to,["jo@example.org"]);
 for (const part of ["Hi Jo,", "Friday, January 8, 2027","1050 N. Davis","9:30 a.m.","intellectual and developmental differences"])
   assert.ok(calls[1][1].text.includes(part));
 assert.ok(!calls[1][1].text.includes("one cookie at a time"));
+assert.ok(calls[1][1].text.includes("Box – 6 cookies\n  • 4 × Valedictorian\n  • 2 × Party Animal\nTotal cookies: 6"));
+order.line_items.push({name:"Gift box",quantity:"1"},{name:"Box 2 – 12 cookies",quantity:"1"},
+  {name:"Overachiever – individually wrapped",quantity:"3"});
+assert.equal(await send(),204);
+assert.ok(calls.at(-1)[1].text.includes("3 × Overachiever – individually wrapped\nTotal cookies: 21"));
 failure = true;
 assert.equal(await send(),503);
